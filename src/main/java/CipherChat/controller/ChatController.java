@@ -7,12 +7,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.*;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
 
 @Controller
 public class ChatController {
@@ -31,15 +30,18 @@ public class ChatController {
     @MessageMapping("/send-message")
     public void sendGlobalMessage(@Payload Message message){
 
+        if(message.getContent()==null || message.getContent().trim().isEmpty()) return;
+
         message.setType("GLOBAL");
         message.setTimestamp(LocalDateTime.now());
 
         messageRepository.save(message);
 
         messagingTemplate.convertAndSend("/topic/public", message);
-
     }
 
+
+    // TYPING
     @MessageMapping("/typing")
     public void typing(@Payload Message message){
 
@@ -56,14 +58,15 @@ public class ChatController {
                     "/topic/typing",
                     message.getSender()
             );
-
         }
-
     }
+
 
     // PRIVATE CHAT
     @MessageMapping("/private-message")
     public void sendPrivateMessage(@Payload Message message){
+
+        if(message.getContent()==null || message.getContent().trim().isEmpty()) return;
 
         message.setType("PRIVATE");
         message.setTimestamp(LocalDateTime.now());
@@ -74,7 +77,6 @@ public class ChatController {
                 "/topic/private/" + message.getReceiver(),
                 message
         );
-
     }
 
 
@@ -89,21 +91,19 @@ public class ChatController {
                 userService.getOnlineUsers()
         );
 
-        /* Send message only if first connection */
-
         if(isNewUser){
 
             Message msg = new Message();
             msg.setSender("SYSTEM");
             msg.setContent(username + " came online");
-            msg.setType("GLOBAL");
+            msg.setType("SYSTEM");
 
             messagingTemplate.convertAndSend("/topic/public", msg);
-
         }
-
     }
 
+
+    // USER LEAVE
     @MessageMapping("/leave")
     public void leave(@Payload String username){
 
@@ -114,24 +114,22 @@ public class ChatController {
                 userService.getOnlineUsers()
         );
 
-        /* System message */
-
         Message msg = new Message();
         msg.setSender("SYSTEM");
         msg.setContent(username + " went offline");
-        msg.setType("GLOBAL");
+        msg.setType("SYSTEM");
 
         messagingTemplate.convertAndSend("/topic/public", msg);
-
     }
+
 
     @GetMapping("/messages/global")
     @ResponseBody
     public List<Message> getGlobalMessages(){
-
         return messageRepository.findByType("GLOBAL");
-
     }
+
+
     @GetMapping("/messages/private")
     @ResponseBody
     public List<Message> getPrivateMessages(
@@ -139,7 +137,5 @@ public class ChatController {
             @RequestParam String receiver){
 
         return messageRepository.findPrivateChat(sender,receiver);
-
     }
-
 }

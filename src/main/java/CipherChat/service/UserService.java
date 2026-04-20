@@ -2,27 +2,34 @@ package CipherChat.service;
 
 import org.springframework.stereotype.Component;
 
-import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 @Component
 public class UserService {
 
-    private final Set<String> onlineUsers = new HashSet<>();
+    private final Map<String, Integer> users = new HashMap<>();
 
     public boolean userConnected(String username){
 
-        /* return true only if user was NOT already online */
+        users.put(username, users.getOrDefault(username,0)+1);
 
-        return onlineUsers.add(username);
+        return users.get(username)==1; // first connection
     }
 
     public void userDisconnected(String username){
-        onlineUsers.remove(username);
+
+        if(!users.containsKey(username)) return;
+
+        users.put(username, users.get(username)-1);
+
+        if(users.get(username)<=0){
+            users.remove(username);
+        }
     }
 
     public Set<String> getOnlineUsers(){
-        return onlineUsers;
+        return users.keySet();
     }
-
 }

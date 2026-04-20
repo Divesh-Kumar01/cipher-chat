@@ -13,8 +13,6 @@
             color:white;
         }
 
-        /* Layout */
-
         .container{
             display:flex;
             height:100vh;
@@ -45,13 +43,11 @@
             margin:0;
             font-size:22px;
             color:#5865f2;
-            letter-spacing:1px;
         }
 
         /* Users */
 
         .sidebar h3{
-            margin-top:10px;
             color:#aaa;
         }
 
@@ -67,30 +63,35 @@
             display:flex;
             align-items:center;
             gap:6px;
-            transition:0.15s;
         }
 
         #users li:hover{
             background:#383a40;
-            transform:scale(1.02);
         }
 
-        /* Global button */
+        /* Status */
 
-        .globalBtn{
-            width:100%;
-            padding:10px;
-            margin-bottom:10px;
-            background:#5865f2;
-            border:none;
-            border-radius:6px;
-            color:white;
-            cursor:pointer;
-            font-weight:bold;
+        .status-dot{
+            width:10px;
+            height:10px;
+            border-radius:50%;
+            display:inline-block;
         }
 
-        .globalBtn:hover{
-            background:#4752c4;
+        .online{
+            background:#3ba55d;
+            box-shadow:0 0 8px #3ba55d;
+            animation:pulse 1.5s infinite;
+        }
+
+        .offline{
+            background:#747f8d;
+        }
+
+        @keyframes pulse{
+            0%{box-shadow:0 0 0px #3ba55d;}
+            50%{box-shadow:0 0 8px #3ba55d;}
+            100%{box-shadow:0 0 0px #3ba55d;}
         }
 
         /* Chat */
@@ -101,25 +102,11 @@
             flex-direction:column;
         }
 
-        /* Header */
-
         .chat-header{
             display:flex;
             justify-content:space-between;
-            align-items:center;
             background:#2b2d31;
-            padding:10px 15px;
-        }
-
-        .header-left{
-            display:flex;
-            align-items:center;
-            gap:8px;
-            font-weight:bold;
-        }
-
-        .header-left img{
-            width:22px;
+            padding:10px;
         }
 
         /* Messages */
@@ -128,42 +115,31 @@
             flex:1;
             overflow-y:auto;
             padding:20px;
-            display:flex;
-            flex-direction:column;
         }
-
-        /* Message layout */
 
         .message{
             display:flex;
             margin-bottom:15px;
-            align-items:flex-start;
         }
 
         .message.me{
             flex-direction:row-reverse;
         }
 
-        /* Avatar */
-
         .avatar{
-            width:36px;
-            height:36px;
-            border-radius:50%;
+            width:35px;
+            height:35px;
             background:#5865f2;
+            border-radius:50%;
             display:flex;
             align-items:center;
             justify-content:center;
-            margin-right:10px;
-            margin-left:10px;
-            font-weight:bold;
+            margin:0 10px;
         }
-
-        /* Bubble */
 
         .bubble{
             background:#2b2d31;
-            padding:10px 14px;
+            padding:10px;
             border-radius:10px;
             max-width:60%;
         }
@@ -172,24 +148,21 @@
             background:#5865f2;
         }
 
-        /* Sender */
-
         .sender{
             font-weight:bold;
-            margin-bottom:3px;
         }
 
-        /* Message text */
-
-        .text{
-            font-size:14px;
+        .system-message{
+            text-align:center;
+            color:#aaa;
+            margin:10px 0;
         }
 
         /* Typing */
 
         .typing{
-            color:#aaa;
             font-size:12px;
+            color:#aaa;
             padding-left:10px;
         }
 
@@ -203,52 +176,28 @@
 
         #msgInput{
             flex:1;
-            padding:12px;
-            border:none;
-            border-radius:5px;
+            padding:10px;
             background:#2b2d31;
+            border:none;
             color:white;
-            outline:none;
         }
 
         #sendBtn{
             margin-left:10px;
-            padding:10px 15px;
+            padding:10px;
             background:#5865f2;
             border:none;
-            border-radius:5px;
             color:white;
             cursor:pointer;
-            font-weight:bold;
         }
 
-        #sendBtn:hover{
-            background:#4752c4;
-        }
-
-        /* System message */
-
-        .system-message{
-            text-align:center;
-            color:#9ca3af;
-            margin:15px 0;
-            position:relative;
-            font-size:13px;
-        }
-
-        .system-message::before,
-        .system-message::after{
-            content:"";
-            display:inline-block;
-            width:35%;
-            height:1px;
-            background:#444;
-            vertical-align:middle;
-            margin:0 10px;
+        @keyframes blink{
+            0%{opacity:0.2;}
+            50%{opacity:1;}
+            100%{opacity:0.2;}
         }
 
     </style>
-
 </head>
 
 <body>
@@ -264,73 +213,59 @@
             <h2>Cipher</h2>
         </div>
 
-        <h3>Online Users</h3>
+        <h3>Users</h3>
 
-        <button class="globalBtn" onclick="switchGlobal()">
-            Global Chat
-        </button>
+        <button onclick="switchGlobal()" id="globalBtn" style="width:100%;margin-bottom:10px;">Global Chat</button>
 
         <ul id="users"></ul>
 
     </div>
 
-
-    <!-- Chat Section -->
+    <!-- Chat -->
 
     <div class="chat">
 
         <div class="chat-header">
-
-            <div class="header-left">
-                <img src="cipher-logo.png">
-                <span id="chatMode">Global Chat</span>
-            </div>
-
-            <button onclick="logout()" style="
-background:red;
-border:none;
-color:white;
-padding:6px 10px;
-border-radius:5px;
-cursor:pointer;
-">
-                Logout
-            </button>
-
+            <span id="chatMode">Global Chat</span>
+            <button onclick="logout()">Logout</button>
         </div>
 
         <div id="messages"></div>
 
-        <div class="typing" id="typing"></div>
+        <div id="typing" class="typing"></div>
 
         <div class="input-area">
-
-            <input id="msgInput" placeholder="Message..." />
-
+            <input id="msgInput" placeholder="Message...">
             <button id="sendBtn">Send</button>
-
         </div>
 
     </div>
 
 </div>
 
-
 <script src="https://cdn.jsdelivr.net/npm/sockjs-client/dist/sockjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/stompjs/lib/stomp.min.js"></script>
 
 <script>
 
-    /* ===== Existing Logic (UNCHANGED) ===== */
-
-    let allUsers=[];
-    let onlineUsers=[];
-
-    let username = localStorage.getItem("username");
+    let username = sessionStorage.getItem("username");
 
     if(!username){
         window.location="login.html";
     }
+
+    let allUsers=[];
+    let onlineUsers=[];
+    let unreadCounts={};
+    let globalUnread = 0;
+
+    let selectedUser=null;
+    let chatMode="GLOBAL";
+
+    let messagesDiv=document.getElementById("messages");
+    let typingDiv=document.getElementById("typing");
+    let chatModeDiv=document.getElementById("chatMode");
+    let input=document.getElementById("msgInput");
 
     /* Load users */
 
@@ -341,95 +276,104 @@ cursor:pointer;
             renderUserList();
         });
 
-    let socket = new SockJS('/chat?username=' + username);
-    let stompClient = Stomp.over(socket);
+    /* WebSocket */
 
-    let selectedUser=null;
-    let chatMode="GLOBAL";
+    let socket=new SockJS('/chat?username='+username);
+    let stompClient=Stomp.over(socket);
 
-    let messagesDiv=document.getElementById("messages");
-    let typingDiv=document.getElementById("typing");
-    let chatModeDiv=document.getElementById("chatMode");
-    let input=document.getElementById("msgInput");
-
-
-    /* Connect */
-
-    stompClient.connect({}, function(){
+    stompClient.connect({},function(){
 
         stompClient.send("/app/join",{},username);
 
+        /* Load global messages */
+        fetch("/messages/global")
+            .then(res=>res.json())
+            .then(data=>data.forEach(displayMessage));
+
         /* Users */
-
-        stompClient.subscribe('/topic/users', function(users){
-
-            onlineUsers=JSON.parse(users.body);
+        stompClient.subscribe('/topic/users',msg=>{
+            onlineUsers=JSON.parse(msg.body);
             renderUserList();
-
         });
 
         /* Global */
+        stompClient.subscribe('/topic/public',msg=>{
 
-        stompClient.subscribe('/topic/public', function(message){
+            let m = JSON.parse(msg.body);
 
-            displayMessage(JSON.parse(message.body));
+            /* count unread if not in global */
+            if(chatMode !== "GLOBAL" && m.sender !== username){
+                globalUnread++;
+                updateGlobalBadge();
+            }
+
+            displayMessage(m);
 
         });
 
         /* Private */
+        stompClient.subscribe('/topic/private/'+username,msg=>{
 
-        stompClient.subscribe('/topic/private/'+username,function(message){
+            let m=JSON.parse(msg.body);
 
-            displayMessage(JSON.parse(message.body));
+            if(chatMode!=="PRIVATE" || selectedUser!==m.sender){
+                unreadCounts[m.sender]=(unreadCounts[m.sender]||0)+1;
+                renderUserList();
+            }
 
+            displayMessage(m);
         });
 
         /* Typing */
 
-        stompClient.subscribe('/topic/typing', function(message){
-
-            let typingUser = message.body;
-
-            if(typingUser !== username && chatMode==="GLOBAL"){
-
-                typingDiv.innerText = typingUser + " is typing...";
+        stompClient.subscribe('/topic/typing',msg=>{
+            let u=msg.body;
+            if(u!==username && chatMode==="GLOBAL"){
+                typingDiv.innerHTML=u+" is typing <span style='animation:blink 1s infinite'>● ● ●</span>";
                 setTimeout(()=>typingDiv.innerText="",1500);
-
             }
+        });
 
+        stompClient.subscribe('/topic/private/'+username+'/typing',msg=>{
+            let u=msg.body;
+            if(chatMode==="PRIVATE" && u===selectedUser){
+                typingDiv.innerHTML=u+" is typing <span style='animation:blink 1s infinite'>● ● ●</span>";
+                setTimeout(()=>typingDiv.innerText="",1500);
+            }
         });
 
     });
 
-
-    /* Render users */
+    /* Users list */
 
     function renderUserList(){
 
         let ul=document.getElementById("users");
         ul.innerHTML="";
 
-        allUsers.forEach(function(user){
+        allUsers.forEach(user=>{
 
             if(user===username) return;
 
             let li=document.createElement("li");
 
-            let statusIcon=onlineUsers.includes(user) ? "🟢" : "⚫";
+            let online=onlineUsers.includes(user);
+            let count=unreadCounts[user]||0;
 
-            li.innerHTML=statusIcon+" "+user;
+            li.innerHTML=`
+<span class="status-dot ${online?"online":"offline"}"></span>
+${user}
+${count>0?`<span style="margin-left:auto;background:red;border-radius:10px;padding:2px 6px;font-size:12px;">${count}</span>`:""}
+`;
 
-            li.onclick=function(){
-
+            li.onclick=()=>{
                 selectedUser=user;
                 chatMode="PRIVATE";
-
-                chatModeDiv.innerText="Private Chat : "+user;
-
+                chatModeDiv.innerText="Private: "+user;
+                unreadCounts[user]=0;
+                renderUserList();
                 messagesDiv.innerHTML="";
-
                 loadHistory();
-
             };
 
             ul.appendChild(li);
@@ -438,140 +382,96 @@ cursor:pointer;
 
     }
 
-
-    /* Global */
+    /* Switch global */
 
     function switchGlobal(){
 
+        chatMode="GLOBAL";
         selectedUser=null;
 
-        chatMode="GLOBAL";
-
         chatModeDiv.innerText="Global Chat";
-
         messagesDiv.innerHTML="";
+
+        /* RESET unread */
+        globalUnread = 0;
+        updateGlobalBadge();
 
         fetch("/messages/global")
             .then(res=>res.json())
-            .then(data=>{
-                data.forEach(displayMessage);
-            });
+            .then(data=>data.forEach(displayMessage));
 
     }
 
-
-    /* Send message */
+    /* Send */
 
     function sendMessage(){
 
-        let content=input.value;
+        let content=input.value.trim();
+        if(!content) return;
 
-        if(content==="") return;
-
-        let message={
-            sender:username,
-            content:content
-        };
+        let msg={sender:username,content};
 
         if(chatMode==="PRIVATE"){
 
-            message.receiver=selectedUser;
-            message.type="PRIVATE";
+            msg.receiver=selectedUser;
+            msg.type="PRIVATE";
 
-            stompClient.send("/app/private-message",{},JSON.stringify(message));
-
-            displayMessage(message);
+            stompClient.send("/app/private-message",{},JSON.stringify(msg));
+            displayMessage(msg);
 
         }else{
 
-            message.type="GLOBAL";
-
-            stompClient.send("/app/send-message",{},JSON.stringify(message));
+            msg.type="GLOBAL";
+            stompClient.send("/app/send-message",{},JSON.stringify(msg));
 
         }
 
         input.value="";
-
     }
 
-
-    /* Logout */
-
-    function logout(){
-
-        stompClient.send("/app/leave",{},username);
-
-        stompClient.disconnect();
-
-        localStorage.removeItem("username");
-
-        window.location="login.html";
-
-    }
-
-
-    /* Display message */
+    /* Display */
 
     function displayMessage(msg){
 
         if(chatMode==="GLOBAL" && msg.type!=="GLOBAL") return;
 
         if(chatMode==="PRIVATE"){
-
             if(msg.type!=="PRIVATE") return;
-
-            if(msg.sender!==selectedUser && msg.receiver!==selectedUser) return;
-
+            if(msg.sender!==selectedUser && msg.sender!==username) return;
         }
 
         if(msg.sender==="SYSTEM"){
-
-            let div=document.createElement("div");
-            div.className="system-message";
-            div.innerText=msg.content;
-
-            messagesDiv.appendChild(div);
-
+            let d=document.createElement("div");
+            d.className="system-message";
+            d.innerText=msg.content;
+            messagesDiv.appendChild(d);
             return;
-
         }
 
         let wrapper=document.createElement("div");
         wrapper.className="message";
 
-        if(msg.sender===username){
-            wrapper.classList.add("me");
-        }
+        if(msg.sender===username) wrapper.classList.add("me");
 
         let avatar=document.createElement("div");
         avatar.className="avatar";
-        avatar.innerText=msg.sender.charAt(0).toUpperCase();
+        avatar.innerText=msg.sender[0].toUpperCase();
 
         let bubble=document.createElement("div");
         bubble.className="bubble";
 
-        let sender=document.createElement("div");
-        sender.className="sender";
-        sender.innerText=msg.sender;
-
-        let text=document.createElement("div");
-        text.className="text";
-        text.innerText=msg.content;
-
-        bubble.appendChild(sender);
-        bubble.appendChild(text);
+        bubble.innerHTML=`<div class="sender">${msg.sender}</div>
+<div>${msg.content}</div>`;
 
         wrapper.appendChild(avatar);
         wrapper.appendChild(bubble);
 
         messagesDiv.appendChild(wrapper);
-
         messagesDiv.scrollTop=messagesDiv.scrollHeight;
 
     }
 
-
-    /* Load private history */
+    /* History */
 
     function loadHistory(){
 
@@ -584,41 +484,68 @@ cursor:pointer;
 
     }
 
-    input.addEventListener("input",function(){
+    /* Typing */
 
-        let typingMessage={
-            sender:username
-        };
+    input.addEventListener("input",()=>{
+
+        let t={sender:username};
 
         if(chatMode==="PRIVATE"){
-
-            typingMessage.receiver=selectedUser;
-            typingMessage.type="PRIVATE";
-
+            t.receiver=selectedUser;
+            t.type="PRIVATE";
         }else{
-
-            typingMessage.type="GLOBAL";
-
+            t.type="GLOBAL";
         }
 
-        stompClient.send("/app/typing",{},JSON.stringify(typingMessage));
+        stompClient.send("/app/typing",{},JSON.stringify(t));
 
     });
 
+    /* Logout */
 
-    /* Send button */
+    function logout(){
+        stompClient.send("/app/leave",{},username);
+        stompClient.disconnect();
+        sessionStorage.removeItem("username");
+        window.location="login.html";
+    }
+
+    /* Send */
 
     document.getElementById("sendBtn").onclick=sendMessage;
 
-    /* Enter key */
+    input.addEventListener("keypress",e=>{
+        if(e.key==="Enter") sendMessage();
+    });
 
-    input.addEventListener("keypress",function(e){
+    /* Leave */
 
-        if(e.key==="Enter"){
-            sendMessage();
+    window.addEventListener("beforeunload",()=>{
+        stompClient.send("/app/leave",{},username);
+    });
+
+    function updateGlobalBadge(){
+
+        let btn = document.getElementById("globalBtn");
+
+        if(globalUnread > 0){
+
+            btn.innerHTML = `Global Chat
+<span style="
+background:red;
+border-radius:10px;
+padding:2px 6px;
+font-size:12px;
+margin-left:8px;
+">${globalUnread}</span>`;
+
+        }else{
+
+            btn.innerHTML = "Global Chat";
+
         }
 
-    });
+    }
 
 </script>
 
