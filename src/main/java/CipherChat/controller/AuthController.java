@@ -72,5 +72,54 @@ public class AuthController {
         return "Login successful";
 
     }
+    @GetMapping("/auth/profile")
+    @ResponseBody
+    public User getProfile(@RequestParam String username){
 
+        return userRepository.findByUsername(username)
+                .orElseGet(() -> {
+                    User u = new User();
+                    u.setUsername(username); // fallback
+                    return u;
+                });
+    }
+
+
+    @PostMapping("/auth/update-profile")
+    @ResponseBody
+    public String updateProfile(@RequestBody User user){
+
+        User existing = userRepository
+                .findByUsername(user.getUsername())
+                .orElse(null);
+
+        if(existing == null) return "User not found";
+
+        existing.setBio(user.getBio());
+        existing.setAvatar(user.getAvatar());
+
+        userRepository.save(existing);
+
+        return "Profile updated";
+    }
+
+    @PostMapping("/update-username")
+    @ResponseBody
+    public String updateUsername(@RequestBody User user){
+
+        User existing = userRepository
+                .findByUsername(user.getUsername())
+                .orElse(null);
+
+        if(existing == null) return "User not found";
+        if(userRepository.findByUsername(user.getNewUsername()).isPresent()){
+            return "Username already taken";
+        }
+
+        existing.setUsername(user.getNewUsername());
+
+        userRepository.save(existing);
+
+        return "Username updated";
+    }
 }
