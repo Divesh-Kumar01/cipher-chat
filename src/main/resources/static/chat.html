@@ -1,731 +1,488 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Cipher • Secure Chat</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cipher | Encryption-Grade Chat</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs/lib/stomp.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-
-        body{
-            margin:0;
-            font-family:Arial;
-            background:#313338;
-            color:white;
+        :root {
+            --bg-dark: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --text-main: #f1f5f9;
+            --text-dim: #94a3b8;
+            --system-msg: #64748b;
         }
 
-        .container{
-            display:flex;
-            height:100vh;
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #1e293b, #0f172a);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
         }
 
-        /* Sidebar */
-
-        .sidebar{
-            width:260px;
-            background:#1e1f22;
-            padding:15px;
-            border-right:1px solid #2b2d31;
+        .app-container {
+            display: flex;
+            height: 100vh;
+            backdrop-filter: blur(10px);
         }
 
-        /* Logo */
-
-        .logo{
-            text-align:center;
-            margin-bottom:20px;
+        /* Sidebar Glass Effect */
+        .sidebar {
+            width: 300px;
+            background: var(--glass-bg);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
         }
 
-        .logo img{
-            width:80px;
-            margin-bottom:8px;
+        .brand {
+            padding: 25px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         }
 
-        .logo h2{
-            margin:0;
-            font-size:22px;
-            color:#5865f2;
+        .brand img { width: 60px; filter: drop-shadow(0 0 10px var(--accent)); }
+        .brand h2 { margin: 10px 0 0; letter-spacing: 2px; color: var(--accent); font-size: 1.5rem; }
+
+        /* User List Styling */
+        .sidebar-scroll { flex: 1; overflow-y: auto; padding: 15px; }
+        .nav-item {
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: 0.2s;
+            background: rgba(255, 255, 255, 0.03);
         }
 
-        /* Users */
+        .nav-item:hover, .nav-item.active { background: rgba(56, 189, 248, 0.15); border-left: 3px solid var(--accent); }
+        .status-indicator { width: 8px; height: 8px; border-radius: 50%; }
+        .online { background: #10b981; box-shadow: 0 0 8px #10b981; }
+        .offline { background: #64748b; }
 
-        .sidebar h3{
-            color:#aaa;
+        /* Chat Window */
+        .chat-main { flex: 1; display: flex; flex-direction: column; background: rgba(15, 23, 42, 0.5); }
+        .chat-header {
+            padding: 20px 30px;
+            background: var(--glass-bg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
         }
 
-        #users{
-            list-style:none;
-            padding:0;
+        #messages { flex: 1; overflow-y: auto; padding: 30px; scroll-behavior: smooth; }
+
+        /* Message Bubbles */
+        .msg-row { display: flex; margin-bottom: 20px; animation: fadeIn 0.3s ease; }
+        .msg-row.me { justify-content: flex-end; }
+
+        .bubble {
+            max-width: 65%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            position: relative;
+            line-height: 1.5;
         }
 
-        #users li{
-            padding:10px;
-            cursor:pointer;
-            border-radius:6px;
-            display:flex;
-            align-items:center;
-            gap:6px;
+        .msg-row.me .bubble { background: var(--accent); color: #000; border-bottom-right-radius: 4px; font-weight: 500; }
+        .msg-row.them .bubble { background: #334155; color: var(--text-main); border-bottom-left-radius: 4px; }
+
+        .sender-tag { font-size: 0.75rem; margin-bottom: 4px; opacity: 0.7; font-weight: bold; }
+        .timestamp { font-size: 0.65rem; margin-top: 5px; text-align: right; opacity: 0.6; }
+
+        /* Input Area */
+        .input-box {
+            padding: 25px 30px;
+            background: var(--glass-bg);
+            display: flex;
+            gap: 15px;
+            align-items: center;
         }
 
-        #users li:hover{
-            background:#383a40;
+        .input-box input {
+            flex: 1;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 14px 20px;
+            border-radius: 30px;
+            color: white;
+            outline: none;
+            transition: 0.3s;
         }
 
-        /* Status */
+        .input-box input:focus { border-color: var(--accent); box-shadow: 0 0 15px rgba(56, 189, 248, 0.2); }
 
-        .status-dot{
-            width:10px;
-            height:10px;
-            border-radius:50%;
-            display:inline-block;
+        .send-btn {
+            background: var(--accent);
+            color: black;
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: 0.3s;
         }
 
-        .online{
-            background:#3ba55d;
-            box-shadow:0 0 8px #3ba55d;
-            animation:pulse 1.5s infinite;
-        }
+        .send-btn:hover { transform: scale(1.1); background: var(--accent-hover); }
 
-        .offline{
-            background:#747f8d;
-        }
-
-        .profile-section{
-            position:absolute;
-            bottom:10px;
-            left:10px;
-            width:230px;   /* 🔥 FIXED WIDTH */
-            background:#2b2d31;
-            padding:8px;
-            border-radius:8px;
-            display:flex;
-            align-items:center;
-            gap:8px;
-            height:auto;   /* 🔥 allow dynamic height */
-        }
-
-        .profile-avatar{
-            width:40px;
-            height:40px;
-            border-radius:50%;
-            background:#5865f2;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            font-weight:bold;
-            font-size:18px;
-        }
-
-        @keyframes pulse{
-            0%{box-shadow:0 0 0px #3ba55d;}
-            50%{box-shadow:0 0 8px #3ba55d;}
-            100%{box-shadow:0 0 0px #3ba55d;}
-        }
-
-        /* Chat */
-
-        .chat{
-            flex:1;
-            display:flex;
-            flex-direction:column;
-        }
-
-        .chat-header{
-            display:flex;
-            justify-content:space-between;
-            background:#2b2d31;
-            padding:10px;
-        }
-
-        /* Messages */
-
-        #messages{
-            flex:1;
-            overflow-y:auto;
-            padding:20px;
-        }
-
-        .message{
-            display:flex;
-            margin-bottom:15px;
-        }
-
-        .message.me{
-            flex-direction:row-reverse;
-        }
-
-        .avatar{
-            width:35px;
-            height:35px;
-            background:#5865f2;
-            border-radius:50%;
-            display:flex;
-            align-items:center;
-            justify-content:center;
-            margin:0 10px;
-        }
-
-        .bubble{
-            background:#2b2d31;
-            padding:10px;
-            border-radius:10px;
-            max-width:60%;
-        }
-
-        .message.me .bubble{
-            background:#5865f2;
-        }
-
-        .sender{
-            font-weight:bold;
-        }
-
-        .system-message{
-            text-align:center;
-            color:#aaa;
-            margin:10px 0;
-        }
-
-        /* Typing */
-
-        .typing{
-            font-size:12px;
-            color:#aaa;
-            padding-left:10px;
-        }
-
-        /* Input */
-
-        .input-area{
-            display:flex;
-            padding:10px;
-            background:#383a40;
-        }
-
-        #msgInput{
-            flex:1;
-            padding:10px;
-            background:#2b2d31;
-            border:none;
-            color:white;
-        }
-
-        #sendBtn{
-            margin-left:10px;
-            padding:10px;
-            background:#5865f2;
-            border:none;
-            color:white;
-            cursor:pointer;
-        }
-
-        @keyframes blink{
-            0%{opacity:0.2;}
-            50%{opacity:1;}
-            100%{opacity:0.2;}
-        }
-
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
-
 <body>
 
-<div class="container">
 
-    <!-- Sidebar -->
+<div id="profileModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%;
+    background:rgba(0,0,0,0.8); backdrop-filter:blur(8px); z-index:1000; justify-content:center; align-items:center;">
 
-    <div class="sidebar">
+    <div class="login-card" style="width: 350px; padding: 30px; position:relative;">
+        <h2 style="color: var(--accent); margin-bottom: 20px;">Identity Settings</h2>
 
-        <div class="logo">
-            <img src="cipher-logo.png">
-            <h2>Cipher</h2>
+        <div class="input-group">
+            <i class="fas fa-id-card"></i>
+            <input id="bioInput" placeholder="Update Bio (e.g. Encrypting...)">
         </div>
 
-        <h3>Users</h3>
+        <div class="input-group">
+            <i class="fas fa-user-tag"></i>
+            <input id="newUsername" placeholder="Change Alias">
+        </div>
 
-        <button onclick="switchGlobal()" id="globalBtn" style="width:100%;margin-bottom:10px;">Global Chat</button>
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn btn-primary" onclick="saveProfile()" style="flex:1">RECODE</button>
+            <button class="btn btn-secondary" onclick="closeProfile()" style="flex:1">CANCEL</button>
+        </div>
+    </div>
+</div>
 
-        <ul id="users"></ul>
+<div id="toast" style="position:fixed; bottom:20px; right:20px; background:var(--accent); color:black;
+    padding:12px 25px; border-radius:30px; font-weight:bold; display:none; z-index:2000; box-shadow: 0 0 15px var(--accent);">
+</div>
 
-        <div class="profile-section">
+<div class="app-container">
+    <aside class="sidebar">
+        <div class="brand">
+            <img src="cipher-logo.png" alt="Logo">
+            <h2>CIPHER</h2>
+        </div>
 
-            <div class="profile-avatar" id="profileAvatar">A</div>
-
-            <div style="display:flex;flex-direction:column;overflow:hidden;">
-                <div id="profileName" style="font-weight:bold;"></div>
-                <div id="profileStatus" style="font-size:12px;">🟢 Online</div>
-                <div id="profileBio" style="font-size:11px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+        <div class="sidebar-scroll">
+            <div id="global-nav" class="nav-item active" onclick="switchGlobal()">
+                <i class="fas fa-globe"></i>
+                <span>Global Channel</span>
+                <span id="global-unread" class="badge"></span>
             </div>
-
-            <button onclick="openProfile()" style="margin-left:auto;">⚙️</button>
-
+            <p style="font-size: 0.7rem; color: var(--text-dim); padding-left: 15px; text-transform: uppercase;">Direct Messages</p>
+            <div id="user-list"></div>
         </div>
 
-    </div>
-
-    <!-- Chat -->
-
-    <div class="chat">
-
-        <div class="chat-header">
-            <span id="chatMode">Global Chat</span>
-            <button onclick="logout()">Logout</button>
+        <div class="profile-card" style="padding: 20px; background: rgba(0,0,0,0.2); display: flex; align-items: center; gap: 10px;">
+            <div id="avatar" style="width: 40px; height: 40px; background: var(--accent); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: black; font-weight: bold;"></div>
+            <div style="flex: 1;">
+                <div id="p-name" style="font-size: 0.9rem; font-weight: bold;"></div>
+                <div id="p-bio" style="font-size: 0.7rem; color: var(--text-dim);"></div>
+            </div>
+            <i class="fas fa-cog" style="cursor: pointer;" onclick="openProfile()"></i>
         </div>
+    </aside>
 
-        <div id="messages"></div>
+    <main class="chat-main">
+        <header class="chat-header">
+            <div>
+                <h3 id="current-chat-title" style="margin: 0;">Global Channel</h3>
+                <small id="typing-status" style="color: var(--accent); font-style: italic;"></small>
+            </div>
+            <button onclick="logout()" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 5px 15px; border-radius: 20px; cursor: pointer;">Exit</button>
+        </header>
 
-        <div id="typing" class="typing"></div>
+        <section id="messages"></section>
 
-        <div class="input-area">
-            <input id="msgInput" placeholder="Message...">
-            <button id="sendBtn">Send</button>
+        <div class="input-box">
+            <input type="text" id="msgInput" placeholder="Secure message...">
+            <button class="send-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
         </div>
-    </div>
-
+    </main>
 </div>
-
-<div id="profileModal" style="display:none;
-position:fixed;
-top:0;
-left:0;
-width:100%;
-height:100%;
-background:rgba(0,0,0,0.6);
-justify-content:center;
-align-items:center;">
-
-    <div style="background:#2b2d31;padding:20px;border-radius:10px;width:300px;">
-
-        <h3>Edit Profile</h3>
-
-        <input id="bioInput" placeholder="Bio" style="width:100%;margin:10px 0;">
-        <input id="newUsername" placeholder="New Username" style="width:100%;margin:10px 0;">
-
-        <button onclick="saveProfile()">Save</button>
-        <button onclick="closeProfile()">Cancel</button>
-
-    </div>
-</div>
-
-<div id="toast" style="
-position:fixed;
-bottom:20px;
-right:20px;
-background:#5865f2;
-color:white;
-padding:10px 20px;
-border-radius:6px;
-display:none;
-z-index:999;
-"></div>
-
-<script src="https://cdn.jsdelivr.net/npm/sockjs-client/dist/sockjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/stompjs/lib/stomp.min.js"></script>
 
 <script>
-
+    // --- CONFIGURATION & STATE ---
     let username = sessionStorage.getItem("username");
+    if (!username) window.location = "login.html";
 
-    if(!username){
-        window.location="login.html";
-    }
-    fetch("/auth/profile?username="+username)
-        .then(res=>res.json())
-        .then(user=>{
-
-            if(!user || !user.username){
-
-                // fallback
-                document.getElementById("profileName").innerText = username;
-                document.getElementById("profileAvatar").innerText = username.charAt(0).toUpperCase();
-
-                return;
-            }
-
-            document.getElementById("profileName").innerText = user.username;
-            document.getElementById("profileAvatar").innerText =
-                user.username.charAt(0).toUpperCase();
-
-            document.getElementById("profileBio").innerText =
-                user.bio ? user.bio : "No bio";
-
-        });
-
-    let allUsers=[];
-    let onlineUsers=[];
-    let unreadCounts={};
+    let allUsers = [];
+    let onlineUsers = [];
+    let unreadCounts = {};
     let globalUnread = 0;
+    let selectedUser = null;
+    let chatMode = "GLOBAL";
 
-    let selectedUser=null;
-    let chatMode="GLOBAL";
+    // DOM Elements
+    const messagesDiv = document.getElementById("messages");
+    const typingDiv = document.getElementById("typing-status");
+    const chatTitle = document.getElementById("current-chat-title");
+    const input = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
 
-    let messagesDiv=document.getElementById("messages");
-    let typingDiv=document.getElementById("typing");
-    let chatModeDiv=document.getElementById("chatMode");
-    let input=document.getElementById("msgInput");
+    // --- INITIALIZATION ---
+    // Fetch profile data for the sidebar
+    fetch("/auth/profile?username=" + username)
+        .then(res => res.json())
+        .then(user => {
+            document.getElementById("p-name").innerText = user.username || username;
+            document.getElementById("p-bio").innerText = user.bio || "No bio set";
+            document.getElementById("avatar").innerText = (user.username || username).charAt(0).toUpperCase();
+        });
 
-    /* Load users */
-
+    // Load all registered users
     fetch("/auth/users")
-        .then(res=>res.json())
-        .then(data=>{
-            allUsers=data;
+        .then(res => res.json())
+        .then(data => {
+            allUsers = data;
             renderUserList();
         });
 
-    /* WebSocket */
+    // --- WEBSOCKET CONNECTION ---
+    const socket = new SockJS('/chat?username=' + username);
+    const stompClient = Stomp.over(socket);
+    stompClient.debug = null; // Clean console
 
-    let socket=new SockJS('/chat?username='+username);
-    let stompClient=Stomp.over(socket);
+    stompClient.connect({}, function() {
+        // Notify backend of join
+        stompClient.send("/app/join", {}, username);
 
-    stompClient.connect({},function(){
-
-        stompClient.send("/app/join",{},username);
-
-        /* Load global messages */
+        // Initial load of global history
         fetch("/messages/global")
-            .then(res=>res.json())
-            .then(data=>data.forEach(displayMessage));
+            .then(res => res.json())
+            .then(data => data.forEach(displayMessage));
 
-        /* Users */
-        stompClient.subscribe('/topic/users',msg=>{
-            onlineUsers=JSON.parse(msg.body);
+        // Subscribe: Online User List
+        stompClient.subscribe('/topic/users', msg => {
+            onlineUsers = JSON.parse(msg.body);
             renderUserList();
         });
 
-        /* Global */
-        stompClient.subscribe('/topic/public',msg=>{
-
+        // Subscribe: Global Chat
+        stompClient.subscribe('/topic/public', msg => {
             let m = JSON.parse(msg.body);
-
-            /* count unread if not in global */
-            if(chatMode !== "GLOBAL" && m.sender !== username){
+            if (chatMode !== "GLOBAL" && m.sender !== "SYSTEM") {
                 globalUnread++;
                 updateGlobalBadge();
             }
-
             displayMessage(m);
-
         });
 
-        /* Private */
-        stompClient.subscribe('/topic/private/'+username,msg=>{
-
-            let m=JSON.parse(msg.body);
-
-            if(chatMode!=="PRIVATE" || selectedUser!==m.sender){
-                unreadCounts[m.sender]=(unreadCounts[m.sender]||0)+1;
+        // Subscribe: Private Messages
+        stompClient.subscribe('/topic/private/' + username, msg => {
+            let m = JSON.parse(msg.body);
+            if (chatMode !== "PRIVATE" || selectedUser !== m.sender) {
+                unreadCounts[m.sender] = (unreadCounts[m.sender] || 0) + 1;
                 renderUserList();
             }
-
             displayMessage(m);
         });
 
-        /* Typing */
-
-        stompClient.subscribe('/topic/typing',msg=>{
-            let u=msg.body;
-            if(u!==username && chatMode==="GLOBAL"){
-                typingDiv.innerHTML=u+" is typing <span style='animation:blink 1s infinite'>● ● ●</span>";
-                setTimeout(()=>typingDiv.innerText="",1500);
+        // Subscribe: Typing Indicators
+        stompClient.subscribe('/topic/typing', msg => {
+            if (chatMode === "GLOBAL" && msg.body !== username) {
+                showTyping(msg.body);
             }
         });
 
-        stompClient.subscribe('/topic/private/'+username+'/typing',msg=>{
-            let u=msg.body;
-            if(chatMode==="PRIVATE" && u===selectedUser){
-                typingDiv.innerHTML=u+" is typing <span style='animation:blink 1s infinite'>● ● ●</span>";
-                setTimeout(()=>typingDiv.innerText="",1500);
+        stompClient.subscribe('/topic/private/' + username + '/typing', msg => {
+            if (chatMode === "PRIVATE" && msg.body === selectedUser) {
+                showTyping(msg.body);
             }
         });
-
     });
 
-    /* Users list */
+    // --- CORE FUNCTIONS ---
 
-    function renderUserList(){
+    function renderUserList() {
+        const container = document.getElementById("user-list");
+        container.innerHTML = "";
 
-        let ul=document.getElementById("users");
-        ul.innerHTML="";
+        allUsers.forEach(user => {
+            if (user === username) return;
+            const isOnline = onlineUsers.includes(user);
+            const count = unreadCounts[user] || 0;
 
-        allUsers.forEach(user=>{
-
-            if(user===username) return;
-
-            let li=document.createElement("li");
-
-            let online=onlineUsers.includes(user);
-            let count=unreadCounts[user]||0;
-
-            li.innerHTML=`
-<span class="status-dot ${online?"online":"offline"}"></span>
-${user}
-${count>0?`<span style="margin-left:auto;background:red;border-radius:10px;padding:2px 6px;font-size:12px;">${count}</span>`:""}
-`;
-
-            li.onclick=()=>{
-                selectedUser=user;
-                chatMode="PRIVATE";
-                chatModeDiv.innerText="Private: "+user;
-                unreadCounts[user]=0;
-                renderUserList();
-                messagesDiv.innerHTML="";
-                loadHistory();
-            };
-
-            ul.appendChild(li);
-
+            const div = document.createElement("div");
+            div.className = `nav-item ${selectedUser === user ? 'active' : ''}`;
+            div.innerHTML = `
+            <span class="status-indicator ${isOnline ? 'online' : 'offline'}"></span>
+            <span style="flex:1">${user}</span>
+            ${count > 0 ? `<span class="badge" style="background:var(--accent); color:black; padding:2px 8px; border-radius:10px; font-size:0.7rem;">${count}</span>` : ''}
+        `;
+            div.onclick = () => switchPrivate(user);
+            container.appendChild(div);
         });
-
     }
 
-    /* Switch global */
-
-    function switchGlobal(){
-
-        chatMode="GLOBAL";
-        selectedUser=null;
-
-        chatModeDiv.innerText="Global Chat";
-        messagesDiv.innerHTML="";
-
-        /* RESET unread */
+    function switchGlobal() {
+        chatMode = "GLOBAL";
+        selectedUser = null;
         globalUnread = 0;
         updateGlobalBadge();
-
-        fetch("/messages/global")
-            .then(res=>res.json())
-            .then(data=>data.forEach(displayMessage));
-
+        chatTitle.innerText = "Global Channel";
+        messagesDiv.innerHTML = "";
+        document.getElementById("global-nav").classList.add("active");
+        fetch("/messages/global").then(res => res.json()).then(data => data.forEach(displayMessage));
+        renderUserList();
     }
 
-    /* Send */
+    function switchPrivate(targetUser) {
+        chatMode = "PRIVATE";
+        selectedUser = targetUser;
+        unreadCounts[targetUser] = 0;
+        chatTitle.innerText = `Secure Line: ${targetUser}`;
+        messagesDiv.innerHTML = "";
+        document.getElementById("global-nav").classList.remove("active");
+        renderUserList();
 
-    function sendMessage(){
-
-        let content=input.value.trim();
-        if(!content) return;
-
-        let msg={sender:username,content};
-
-        if(chatMode==="PRIVATE"){
-
-            msg.receiver=selectedUser;
-            msg.type="PRIVATE";
-
-            stompClient.send("/app/private-message",{},JSON.stringify(msg));
-            displayMessage(msg);
-
-        }else{
-
-            msg.type="GLOBAL";
-            stompClient.send("/app/send-message",{},JSON.stringify(msg));
-
-        }
-
-        input.value="";
+        // Load Private History
+        fetch(`/messages/private?sender=${username}&receiver=${targetUser}`)
+            .then(res => res.json())
+            .then(data => data.forEach(displayMessage));
     }
 
-    /* Display */
+    function displayMessage(msg) {
+        // Filter logic to ensure messages appear in the right window
+        if (chatMode === "GLOBAL" && msg.type !== "GLOBAL") return;
+        if (chatMode === "PRIVATE" && (msg.type !== "PRIVATE" || (msg.sender !== selectedUser && msg.sender !== username))) return;
 
-    function displayMessage(msg){
+        const row = document.createElement("div");
+        row.className = `msg-row ${msg.sender === username ? 'me' : 'them'}`;
 
-        if(chatMode==="GLOBAL" && msg.type!=="GLOBAL") return;
-
-        if(chatMode==="PRIVATE"){
-            if(msg.type!=="PRIVATE") return;
-            if(msg.sender!==selectedUser && msg.sender!==username) return;
+        if (msg.sender === "SYSTEM") {
+            row.innerHTML = `<div style="width:100%; text-align:center; color:var(--system-msg); font-size:0.8rem; margin:10px 0;">${msg.content}</div>`;
+        } else {
+            row.innerHTML = `
+            <div class="bubble">
+                <div class="sender-tag">${msg.sender === username ? 'You' : msg.sender}</div>
+                <div>${msg.content}</div>
+                <div class="timestamp">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+            </div>
+        `;
         }
-
-        if(msg.sender==="SYSTEM"){
-            let d=document.createElement("div");
-            d.className="system-message";
-            d.innerText=msg.content;
-            messagesDiv.appendChild(d);
-            return;
-        }
-
-        let wrapper=document.createElement("div");
-        wrapper.className="message";
-
-        if(msg.sender===username) wrapper.classList.add("me");
-
-        let avatar=document.createElement("div");
-        avatar.className="avatar";
-        avatar.innerText=msg.sender[0].toUpperCase();
-
-        let bubble=document.createElement("div");
-        bubble.className="bubble";
-
-        bubble.innerHTML=`<div class="sender">${msg.sender}</div>
-<div>${msg.content}</div>`;
-
-        wrapper.appendChild(avatar);
-        wrapper.appendChild(bubble);
-
-        messagesDiv.appendChild(wrapper);
-        messagesDiv.scrollTop=messagesDiv.scrollHeight;
-
+        messagesDiv.appendChild(row);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
     }
 
-    /* History */
+    function sendMessage() {
+        const content = input.value.trim();
+        if (!content) return;
 
-    function loadHistory(){
+        const msg = {
+            sender: username,
+            content: content,
+            type: chatMode,
+            receiver: selectedUser
+        };
 
-        fetch(`/messages/private?sender=${username}&receiver=${selectedUser}`)
-            .then(res=>res.json())
-            .then(data=>{
-                messagesDiv.innerHTML="";
-                data.forEach(displayMessage);
+        const destination = chatMode === "PRIVATE" ? "/app/private-message" : "/app/send-message";
+        stompClient.send(destination, {}, JSON.stringify(msg));
+
+        if (chatMode === "PRIVATE") displayMessage(msg); // Local echo for private
+        input.value = "";
+    }
+
+    // --- UTILITIES ---
+    function showTyping(user) {
+        typingDiv.innerText = `${user} is typing...`;
+        setTimeout(() => typingDiv.innerText = "", 2000);
+    }
+
+    function updateGlobalBadge() {
+        const badge = document.getElementById("global-unread");
+        badge.innerText = globalUnread > 0 ? globalUnread : "";
+    }
+
+    input.addEventListener("input", () => {
+        stompClient.send("/app/typing", {}, JSON.stringify({
+            sender: username,
+            type: chatMode,
+            receiver: selectedUser
+        }));
+    });
+
+    input.addEventListener("keypress", e => { if (e.key === "Enter") sendMessage(); });
+    sendBtn.onclick = sendMessage;
+
+    function logout() {
+        stompClient.send("/app/leave", {}, username);
+        sessionStorage.clear();
+        window.location = "login.html";
+    }
+
+    function openProfile() {
+        // Pre-fill current bio from the UI
+        document.getElementById("bioInput").value = document.getElementById("p-bio").innerText;
+        document.getElementById("profileModal").style.display = "flex";
+    }
+
+    function closeProfile() {
+        document.getElementById("profileModal").style.display = "none";
+    }
+
+    async function saveProfile() {
+        const bio = document.getElementById("bioInput").value;
+        const newAlias = document.getElementById("newUsername").value;
+
+        try {
+            // Step 1: Update Bio using AuthController.updateProfile
+            const profileRes = await fetch("/auth/update-profile", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: username, bio: bio })
             });
+            const profileMsg = await profileRes.text();
 
-    }
+            // Update local UI immediately
+            document.getElementById("p-bio").innerText = bio || "No bio set";
 
-    /* Typing */
+            // Step 2: Handle Username Change if provided using AuthController.updateUsername
+            if (newAlias && newAlias !== username) {
+                const userRes = await fetch("/auth/update-username", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username: username, newUsername: newAlias })
+                });
+                const userMsg = await userRes.text();
 
-    input.addEventListener("input",()=>{
-
-        let t={sender:username};
-
-        if(chatMode==="PRIVATE"){
-            t.receiver=selectedUser;
-            t.type="PRIVATE";
-        }else{
-            t.type="GLOBAL";
-        }
-
-        stompClient.send("/app/typing",{},JSON.stringify(t));
-
-    });
-
-    /* Logout */
-
-    function logout(){
-        stompClient.send("/app/leave",{},username);
-        stompClient.disconnect();
-        sessionStorage.removeItem("username");
-        window.location="login.html";
-    }
-
-    /* Send */
-
-    document.getElementById("sendBtn").onclick=sendMessage;
-
-    input.addEventListener("keypress",e=>{
-        if(e.key==="Enter") sendMessage();
-    });
-
-    /* Leave */
-
-    window.addEventListener("beforeunload",()=>{
-        stompClient.send("/app/leave",{},username);
-    });
-
-    function updateGlobalBadge(){
-
-        let btn = document.getElementById("globalBtn");
-
-        if(globalUnread > 0){
-
-            btn.innerHTML = `Global Chat
-<span style="
-background:red;
-border-radius:10px;
-padding:2px 6px;
-font-size:12px;
-margin-left:8px;
-">${globalUnread}</span>`;
-
-        }else{
-
-            btn.innerHTML = "Global Chat";
-
-        }
-
-    }
-
-    function openProfile(){
-        document.getElementById("profileModal").style.display="flex";
-    }
-
-    function closeProfile(){
-        document.getElementById("profileModal").style.display="none";
-    }
-
-
-    function saveProfile(){
-
-        let bio = document.getElementById("bioInput").value;
-        let newUsername = document.getElementById("newUsername").value;
-
-        /* STEP 1: update bio first */
-
-        fetch("/auth/update-profile",{
-            method:"POST",
-            headers:{"Content-Type":"application/json"},
-            body:JSON.stringify({
-                username:username,
-                bio:bio
-            })
-        })
-            .then(res=>res.text())
-            .then(msg=>{
-
-                document.getElementById("profileBio").innerText = bio || "No bio";
-
-                /* STEP 2: THEN update username */
-
-                if(newUsername){
-
-                    return fetch("/auth/update-username",{
-                        method:"POST",
-                        headers:{"Content-Type":"application/json"},
-                        body:JSON.stringify({
-                            username:username,
-                            newUsername:newUsername
-                        })
-                    });
-
+                if (userMsg === "Username updated") {
+                    showToast("Identity Re-encrypted. Restarting...");
+                    // Update session and reload to fix WebSocket identity
+                    sessionStorage.setItem("username", newAlias);
+                    setTimeout(() => location.reload(), 1500);
                 } else {
-                    showToast("Profile updated");
+                    showToast(userMsg);
                 }
-
-            })
-            .then(res => res ? res.text() : null)
-            .then(msg=>{
-
-                if(!msg) return;
-
-                showToast(msg);
-
-                if(msg === "Username updated"){
-                    sessionStorage.setItem("username", newUsername);
-                    username = newUsername;
-
-                    setTimeout(()=>location.reload(),500);
-                }
-
-            })
-            .catch(err=>{
-                console.error(err);
-                showToast("Something went wrong");
-            });
-
-        closeProfile();
+            } else {
+                showToast("Profile Updated");
+                closeProfile();
+            }
+        } catch (err) {
+            showToast("Signal Interrupted: Error updating profile");
+        }
     }
 
-    function showToast(message){
-
-        let toast = document.getElementById("toast");
-
+    function showToast(message) {
+        const toast = document.getElementById("toast");
         toast.innerText = message;
         toast.style.display = "block";
-
-        setTimeout(()=>{
-            toast.style.display = "none";
-        },2000);
-
+        setTimeout(() => { toast.style.display = "none"; }, 3000);
     }
-
 </script>
-
 </body>
 </html>

@@ -1,147 +1,174 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-
-    <title>Cipher Register</title>
-
+    <meta charset="UTF-8">
+    <title>Cipher | Identity Initialization</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-
-        body{
-            background:#313338;
-            font-family:Arial;
-            display:flex;
-            justify-content:center;
-            align-items:center;
-            height:100vh;
-            color:white;
+        :root {
+            --bg: #0f172a;
+            --glass: rgba(30, 41, 59, 0.7);
+            --accent: #38bdf8;
+            --text: #f1f5f9;
+            --error: #f87171;
         }
 
-        .box{
-            background:#1e1f22;
-            padding:40px;
-            border-radius:8px;
-            width:300px;
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #1e293b, #0f172a);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text);
         }
 
-        input{
-            width:100%;
-            padding:10px;
-            margin:10px 0;
-            border:none;
-            border-radius:5px;
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(15px);
+            padding: 40px;
+            border-radius: 24px;
+            width: 380px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
         }
 
-        button{
-            width:100%;
-            padding:10px;
-            background:#5865f2;
-            border:none;
-            color:white;
-            border-radius:5px;
-            cursor:pointer;
+        h2 { color: var(--accent); text-align: center; margin-top: 0; letter-spacing: 2px; }
+        p { text-align: center; color: #94a3b8; font-size: 0.8rem; margin-bottom: 20px; }
+
+        #error {
+            color: var(--error);
+            font-size: 0.75rem;
+            text-align: center;
+            min-height: 20px;
+            margin-bottom: 10px;
+            font-weight: bold;
         }
 
-        .error{
-            color:#ff6b6b;
-            font-size:14px;
+        .input-group { position: relative; margin-bottom: 15px; }
+        input {
+            width: 100%;
+            padding: 12px 12px 12px 40px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: white;
+            box-sizing: border-box;
+            outline: none;
         }
 
-        a{
-            color:#aaa;
-            font-size:14px;
+        .input-group i { position: absolute; left: 12px; top: 12px; color: var(--accent); }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            background: var(--accent);
+            color: #000;
+            transition: 0.3s;
+            margin-top: 10px;
         }
 
+        .btn:hover { background: #7dd3fc; transform: scale(1.02); }
+
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.8rem;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
     </style>
-
 </head>
-
 <body>
 
-<div class="box">
+<div class="card">
+    <h2>NEW IDENTITY</h2>
+    <p>CREATE YOUR ENCRYPTION KEY</p>
 
-    <h2>Create Account</h2>
+    <div id="error"></div>
 
-    <div class="error" id="error"></div>
+    <div class="input-group">
+        <i class="fas fa-user-plus"></i>
+        <input id="username" placeholder="Select Alias">
+    </div>
 
-    <input id="username" placeholder="Username">
+    <div class="input-group">
+        <i class="fas fa-fingerprint"></i>
+        <input id="password" type="password" placeholder="Master Key">
+    </div>
 
-    <input id="password" type="password" placeholder="Password">
+    <div class="input-group">
+        <i class="fas fa-check-double"></i>
+        <input id="confirmPassword" type="password" placeholder="Confirm Key">
+    </div>
 
-    <input id="confirmPassword" type="password" placeholder="Confirm Password">
+    <button class="btn" onclick="register()">INITIALIZE IDENTITY</button>
 
-    <button onclick="register()">Register</button>
-
-    <br><br>
-
-    <a href="login.html">Back to Login</a>
-
+    <a href="login.html" class="back-link"><i class="fas fa-arrow-left"></i> RETURN TO ACCESS TERMINAL</a>
 </div>
 
 <script>
+    async function register() {
+        const user = document.getElementById("username").value.trim();
+        const pass = document.getElementById("password").value;
+        const confirm = document.getElementById("confirmPassword").value;
+        const errorDiv = document.getElementById("error");
+        const card = document.querySelector(".card");
 
-    function register(){
+        errorDiv.innerText = "";
 
-        let username=document.getElementById("username").value;
-        let password=document.getElementById("password").value;
-        let confirmPassword=document.getElementById("confirmPassword").value;
-        let error=document.getElementById("error");
+        // Client-side Validation
+        if (user.length < 3) return displayError("Alias must be 3+ characters");
+        if (pass.length < 4) return displayError("Key must be 4+ characters");
+        if (pass !== confirm) return displayError("Identity keys do not match");
 
-        error.innerText="";
-
-        /* Validation */
-
-        if(username.length < 3){
-
-            error.innerText="Username must be at least 3 characters";
-            return;
-
-        }
-
-        if(password.length < 4){
-
-            error.innerText="Password must be at least 4 characters";
-            return;
-
-        }
-
-        if(password !== confirmPassword){
-
-            error.innerText="Passwords do not match";
-            return;
-
-        }
-
-        /* Send registration request */
-
-        fetch("/auth/register",{
-            method:"POST",
-            headers:{
-                "Content-Type":"application/json"
-            },
-            body:JSON.stringify({username,password})
-        })
-            .then(res=>res.text())
-            .then(data=>{
-
-                if(data==="Registered successfully"){
-
-                    alert("Account created successfully");
-
-                    window.location="login.html";
-
-                }else{
-
-                    error.innerText=data;
-
-                }
-
+        try {
+            const response = await fetch("/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: user, password: pass })
             });
 
+            const result = await response.text();
+
+            if (result === "Registered successfully") {
+                errorDiv.style.color = "#38bdf8";
+                errorDiv.innerText = "IDENTITY REGISTERED. REDIRECTING...";
+                setTimeout(() => window.location = "login.html", 1500);
+            } else {
+                displayError(result); // "Username already exists"
+            }
+        } catch (e) {
+            displayError("Network timeout. Entry denied.");
+        }
     }
 
+    function displayError(msg) {
+        const errDiv = document.getElementById("error");
+        const card = document.querySelector(".card");
+        errDiv.style.color = "#f87171";
+        errDiv.innerText = msg.toUpperCase();
+
+        card.style.animation = "shake 0.4s ease";
+        setTimeout(() => card.style.animation = "", 400);
+    }
+
+    // Allow Enter key to submit
+    document.addEventListener('keypress', (e) => {
+        if(e.key === 'Enter') register();
+    });
 </script>
-
 </body>
-
 </html>
