@@ -373,7 +373,7 @@ z-index:999;
 
     /* WebSocket */
 
-    let socket=new SockJS('/chat?username='+username);
+    let socket = new SockJS(window.location.origin + '/chat?username=' + username);
     let stompClient=Stomp.over(socket);
 
     stompClient.connect({},function(){
